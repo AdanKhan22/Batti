@@ -1,0 +1,26 @@
+name: My area is missing or wrong
+description: Report a missing line, a wrong name, or cuts that don't match what happened
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out your bill's reference number. Issues are public.
+  - type: input
+    id: area
+    attributes:
+      label: Area and city
+      placeholder: Johar Town, Lahore
+    validations:
+      required: true
+  - type: input
+    id: code
+    attributes:
+      label: Feeder code, if you know it
+      description: The 6 digits shown under the area's name in Batti
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is missing or wrong?
+      description: For cuts, say the date and the hours the power was really off.
+    validations:
+      required: true

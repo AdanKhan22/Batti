@@ -1,0 +1,28 @@
+{
+  "name": "batti",
+  "version": "1.0.0",
+  "private": true,
+  "description": "See today's power cuts for your area in Pakistan, next to the official plan. Free, no ads, no account.",
+  "homepage": "https://batti.opensprint.workers.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AdanKhan22/Batti.git"
+  },
+  "bugs": "https://github.com/AdanKhan22/Batti/issues",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "dev": "wrangler dev --port 8788",
+    "test": "node --test",
+    "feeders": "node scripts/build-feeders.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "fflate": "^0.8.2",
+    "pdfjs-dist": "^5.4.0",
+    "wrangler": "4.177.0"
+  }
+}

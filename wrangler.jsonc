@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "batti",
+  "compatibility_date": "2026-12-01",
+  // Static files only. Each visitor's own browser asks the PITC portal for data.
+  "assets": { "directory": "public", "not_found_handling": "404-page" }
+}

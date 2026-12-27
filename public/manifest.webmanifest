@@ -1,0 +1,1 @@
+{ "name": "Batti: power cuts in your area", "short_name": "Batti", "start_url": "/", "display": "standalone", "background_color": "#e4eee9", "theme_color": "#0e4a42", "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
