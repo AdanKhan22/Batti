@@ -4,9 +4,9 @@
 
 **[Open Batti](https://batti.opensprint.workers.dev)**
 
-<img src="docs/area.jpg" width="640" alt="A feeder's day drawn as 24 windows. Dark windows are hours without power.">
+<img src="docs/area.jpg" width="640" alt="A feeder's day drawn as 24 matchsticks in an open matchbox. Burnt matches are hours without power.">
 
-Each window is one hour. Lit means no cut was recorded, dark means the power was off, and an orange sill means a cut was planned.
+Each match is one hour. The burnt part is the time without power, a flame marks the hour you are in, and the strip underneath marks a planned cut.
 
 ## Use it
 
@@ -52,4 +52,4 @@ Batti is independent. It is not run or endorsed by PITC or any power company.
 
 ## Licence
 
-[MIT](LICENSE). The fonts, Anek Latin and Noto Nastaliq Urdu, use the [SIL Open Font License](public/fonts/OFL.txt).
+[MIT](LICENSE). The fonts, Rakkas, Anek Latin and Noto Nastaliq Urdu, use the [SIL Open Font License](public/fonts/OFL.txt).

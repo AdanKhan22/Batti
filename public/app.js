@@ -1,4 +1,5 @@
 import * as L from './lib.js';
+import { label, lettering, match } from './art.js';
 import { CITIES_UR, STRINGS, clock, dayName, length } from './strings.js';
 
 const PORTAL = 'https://ccms.pitc.com.pk';
@@ -26,7 +27,7 @@ function h(tag, props = {}, ...kids) {
   el.append(...kids.flat().filter((k) => k !== null && k !== undefined && k !== false));
   return el;
 }
-const bdi = (s) => h('bdi', {}, s);
+const bdi = (s, dir) => h('bdi', { dir }, s);
 
 async function ask(path) {
   const res = await fetch(PORTAL + path, { signal: AbortSignal.timeout(20_000), credentials: 'omit', referrerPolicy: 'no-referrer' });
@@ -64,15 +65,15 @@ const place = (f) => [f.office, f.grid && f.grid !== f.office && `${t.near} ${f.
 const region = (c) => (lang === 'ur' ? CITIES_UR : L.COMPANIES)[c];
 const go = (url) => { history.pushState(null, '', url); show(); scrollTo(0, 0); };
 const link = (url, props, ...kids) => h('a', { href: url, ...props, onclick(e) { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); go(url); } }, ...kids);
-const row = (f) => h('li', {}, link(`/?f=${f.code}`, {}, h('span', {}, h('b', {}, bdi(f.name || t.unknown(f.code))), place(f) && h('small', {}, bdi(place(f)))), h('span', { class: 'end' }, L.COMPANIES[f.company] ? [region(f.company), h('br'), bdi(f.company)] : bdi(f.code))));
+const row = (f) => h('li', {}, link(`/?f=${f.code}`, {}, h('span', {}, h('b', {}, bdi(f.name || t.unknown(f.code))), place(f) && h('small', {}, bdi(place(f), t.dir))), h('span', { class: 'end' }, L.COMPANIES[f.company] ? [region(f.company), h('br'), bdi(f.company)] : bdi(f.code))));
 
 // ---------- Home and search ----------
 
 function home() {
   const mine = ++turn;
   document.title = `Batti: ${t.title}`;
-  const out = h('div', {});
-  const input = h('input', { id: 'q', name: 'q', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: t.hint, dir: 'auto', 'aria-describedby': 'q-error' });
+  const out = h('div', { class: 'wide' });
+  const input = h('input', { id: 'q', name: 'q', type: 'search', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'search', placeholder: t.hint, dir: lastQuery ? 'auto' : t.dir, 'aria-describedby': 'q-error' });
   input.value = lastQuery;
   const error = h('p', { class: 'error', id: 'q-error', role: 'alert' });
   const button = h('button', {}, t.go);
@@ -81,7 +82,7 @@ function home() {
   async function results(text) {
     error.textContent = '';
     const read = L.readInput(text);
-    if (read.kind !== 'area' || read.value.length < 2) { out.replaceChildren(...(read.kind === 'bill' ? [h('p', { class: 'soft block' }, t.billNote)] : read.value ? [] : saved())); return; }
+    if (read.kind !== 'area' || read.value.length < 2) { out.replaceChildren(...(read.kind === 'bill' ? [h('p', { class: 'soft block' }, t.billNote)] : read.value ? [] : [...saved(), h('div', { class: 'tray art' }, label())])); return; }
     let index;
     try { index = await feeders(); } catch { error.textContent = t.listFail; return; }
     if (mine !== turn || input.value !== text) return;
@@ -132,7 +133,7 @@ function home() {
 
   main.replaceChildren(h('h1', {}, t.title), h('p', { class: 'soft' }, t.intro),
     h('form', { class: 'search', role: 'search', onsubmit: submit }, h('label', { for: 'q' }, t.label), h('div', {}, input, button), error), out);
-  input.addEventListener('input', () => { clearTimeout(wait); const text = input.value; lastQuery = L.readInput(text).kind === 'area' ? text : ''; wait = setTimeout(() => results(text), 160); });
+  input.addEventListener('input', () => { clearTimeout(wait); const text = input.value; input.dir = text ? 'auto' : t.dir; lastQuery = L.readInput(text).kind === 'area' ? text : ''; wait = setTimeout(() => results(text), 160); });
   results(input.value);
 }
 
@@ -145,17 +146,16 @@ function headline(d) {
   return [d.coming.length ? t.next(clock(d.coming[0].from, lang)) : t.nothing];
 }
 
-function wall(d) {
-  return h('section', { class: 'wall' }, h('h2', { class: 'hidden' }, t.wall),
-    h('ol', { class: 'windows' }, d.hours.map((w) => {
-      const shade = h('i');
-      shade.style.height = `${w.off / 0.6}%`;
-      const hour = `${w.h % 12 || 12}${w.h % 6 ? '' : w.h < 12 ? ' am' : ' pm'}`;
-      return h('li', { class: [w.when, w.planned ? 'plan' : ''].join(' ').trim() },
-        h('span', { class: 'hidden', lang }, t.winLabel(clock(w.h, lang), w.off, w.planned, w.when) + (w.when === 'now' ? ` (${t.now})` : '')),
-        h('span', { class: 'pane', 'aria-hidden': 'true' }, shade), h('span', { class: 'sill', 'aria-hidden': 'true' }), h('span', { 'aria-hidden': 'true' }, hour));
-    })),
-    h('ul', { class: 'key', 'aria-hidden': 'true' }, h('li', {}, h('i'), t.lit), h('li', {}, h('i', { class: 'k-off' }), t.dark), h('li', {}, h('i', { class: 'k-plan' }), t.planned), d.hour < 24 && h('li', {}, h('i', { class: 'k-later' }), t.later)));
+function wall(d, opening) {
+  const half = (from, title) => h('div', {}, h('p', { dir: t.dir }, title), h('ol', { class: 'windows' }, d.hours.slice(from, from + 12).map((w) => h('li', { class: [w.when, w.planned ? 'plan' : ''].join(' ').trim() },
+    h('span', { class: 'hidden', lang, dir: t.dir }, t.winLabel(clock(w.h, lang), w.off, w.planned, w.when) + (w.when === 'now' ? ` (${t.now})` : '')),
+    match(w.h, spill(w) ? 0 : w.off, w.when === 'past', w.when === 'now'), h('i', { class: 'strike', 'aria-hidden': 'true' }), h('span', { 'aria-hidden': 'true' }, String(w.h % 12 || 12))))));
+  // A minute or two spilling over from the hour beside it is part of that cut, not a new one.
+  const spill = (w) => w.off < 5 && [d.hours[w.h - 1], d.hours[w.h + 1]].some((x) => x?.off >= 5);
+  const key = (art, text) => h('li', {}, art, text);
+  return h('section', { class: `tray wall${opening ? ' opening' : ''}` }, h('h2', { class: 'hidden' }, t.wall),
+    h('div', { class: 'halves' }, half(0, t.morning), half(12, t.evening)),
+    h('ul', { class: 'key', 'aria-hidden': 'true' }, key(match(2, 0, true, false, true), t.lit), key(match(1, 60, true, false, true), t.dark), d.hour < 24 && key(match(2, 0, false, false, true), t.later), d.hour < 24 && key(match(2, 0, false, true, true), t.thisHour), key(h('i', { class: 'strike' }), t.planned)));
 }
 
 const spans = (title, list, empty, size) => h('section', {}, h('h2', {}, title), list.length
@@ -164,19 +164,20 @@ const spans = (title, list, empty, size) => h('section', {}, h('h2', {}, title),
 
 async function area(code) {
   const mine = ++turn;
-  const head = h('div', {});
-  const body = h('div', {}, h('div', { class: 'ghost', role: 'status', 'aria-label': t.loading }));
-  main.replaceChildren(link('/', { class: 'soft' }, t.back), head, body);
+  const head = h('div', { class: 'wide' });
+  const body = h('div', { class: 'wide' }, h('div', { class: 'tray ghost', role: 'status' }, h('p', {}, t.loading)));
+  main.replaceChildren(link('/', { class: 'back' }, t.back), head, body);
   let f = L.feederOf([code, '']);
   let shown;
   const name = () => f.name || t.unknown(code);
 
   const title = () => {
     document.title = `${name()} | Batti`;
-    head.replaceChildren(h('h1', {}, bdi(name())), h('p', { class: 'where soft' }, bdi([place(f), L.COMPANIES[f.company] && f.company, `${t.code} ${code}`].filter(Boolean).join(' · '))));
+    head.replaceChildren(h('h1', {}, bdi(name())), h('p', { class: 'where soft' }, bdi([place(f), L.COMPANIES[f.company] && f.company, `${t.code} ${code}`].filter(Boolean).join(' · '), t.dir)));
   };
 
   function paint(day, at, stale) {
+    const opening = !shown;
     shown = [day, at, stale];
     const now = L.pakistanNow();
     const d = L.readDay(day, now);
@@ -194,14 +195,13 @@ async function area(code) {
     body.replaceChildren(
       stale ? h('p', { class: 'note' }, t.old(dayName(at, lang), clock(when.hour, lang, when.minute))) : '',
       h('div', { class: 'say' }, h('strong', {}, big), small && h('p', {}, small), h('p', {}, total)),
-      !past && d.trust !== 'ok' ? h('p', { class: 'note' }, t[d.trust]) : '',
-      wall(d),
+      wall(d, opening),
       h('div', { class: 'stamp' }, h('span', {}, t.updated(clock(when.hour, lang, when.minute))), h('button', { type: 'button', class: 'plain', onclick: (e) => { e.currentTarget.disabled = true; load(); } }, t.refresh)),
       past ? '' : h('p', { class: 'soft' }, t.lag),
+      !past && d.trust !== 'ok' ? h('p', { class: 'note' }, t[d.trust]) : '',
       h('div', { class: 'pair' }, spans(past ? t.happenedPast : t.happened, d.cuts, past ? t.offZeroPast : t.noneHappened, (m) => t.mins(m)), past ? '' : spans(t.coming, d.coming, t.noneComing, t.planMins)),
       h('div', { class: 'acts' }, h('a', { class: 'button', href: `https://wa.me/?text=${encodeURIComponent(message)}`, target: '_blank', rel: 'noopener noreferrer' }, t.share), saveButton),
       h('p', { class: 'soft' }, h('a', { href: 'tel:118' }, t.complain)));
-    for (const el of [...body.children].slice(1)) if (!el.className.match(/say|pair|acts/)) el.style.marginTop = '1rem';
   }
 
   function problem(title, help) {
@@ -241,10 +241,11 @@ function show() {
   document.documentElement.dir = t.dir;
   const other = document.getElementById('lang');
   other.textContent = t.other; other.lang = lang === 'en' ? 'ur' : 'en';
-  document.getElementById('foot').textContent = t.foot;
+  document.getElementById('foot').replaceChildren(h('p', {}, t.foot));
   const code = new URLSearchParams(location.search).get('f');
   if (/^\d{6}$/.test(code ?? '')) area(code); else home();
 }
+document.querySelector('.brand').prepend(lettering('mark'));
 document.getElementById('lang').addEventListener('click', () => { lang = lang === 'en' ? 'ur' : 'en'; store.set('lang', lang); show(); });
 document.querySelector('.brand').addEventListener('click', (e) => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); lastQuery = ''; go('/'); });
 addEventListener('popstate', show);
